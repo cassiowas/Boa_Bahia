@@ -1,0 +1,38 @@
+# Fidelidade Boali
+
+Programa de fidelidade do balcão: cartão de 10 quadros, cadastro confirmado pelo WhatsApp, tela de caixa e painel.
+Especificação completa em [`BRIEF.md`](BRIEF.md). As regras vivem em [`src/logic.js`](src/logic.js) (puro, testado).
+
+Sem dependências externas: Node 22.5+ (usa `node:sqlite`).
+
+```
+cd fidelidade
+npm test        # regras (critérios de aceite 2–5) e fluxo ponta a ponta
+npm start       # http://localhost:3000
+```
+
+## Telas
+| Rota | Quem | O que faz |
+|---|---|---|
+| `/participar` | cliente | nome, aceite, botão "Entrar pelo WhatsApp", espera (consulta a cada 2 s por 60 s) |
+| `/c/{token}` | cliente | cartão de 10 quadros, prêmio habilitado e validade, "Apagar meus dados" |
+| `/caixa` | loja | busca por telefone/nome, valor, aplicar prêmio, registrar; ativação manual por código (piloto) |
+| `/painel` | admin | clientes por etapa, compras em 30 dias, prêmios, lista de reativação com mensagem pronta |
+| `/privacidade` | cliente | rascunho da política (revisão jurídica pendente) |
+
+## Configuração (variáveis de ambiente)
+| Variável | Para quê |
+|---|---|
+| `FIDELIDADE_SECRET` | assina o cookie de sessão (obrigatória em produção) |
+| `FIDELIDADE_LOJAS` | `id:Nome:senha;id2:Nome2:senha2` (usuários do caixa) |
+| `FIDELIDADE_ADMIN_SENHA` | senha do painel |
+| `FIDELIDADE_BASE_URL` | URL pública, usada nos links `/c/{token}` |
+| `FIDELIDADE_DB` | caminho do SQLite (padrão `data/fidelidade.db`) |
+| `WHATSAPP_NUMERO` | número da loja para o link `wa.me` |
+| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` | Cloud API (resposta automática). Sem eles, a resposta só vai para o log (piloto manual) |
+| `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` | verificação e assinatura do webhook `/webhook/whatsapp` |
+
+Em desenvolvimento há padrões (`boali` para as lojas, `admin` para o painel). Em `NODE_ENV=production` eles não existem.
+
+## Pendências (do brief)
+Dono dos dados com a franqueadora, regra do R$ 45 (mínimo de compra), número de WhatsApp Business, integração com o PDV Degust One e templates aprovados de oferta/reativação. O Simulador do protótipo não foi portado.
