@@ -3,6 +3,8 @@ process.env.FIDELIDADE_DB = ':memory:';
 process.env.FIDELIDADE_BASE_URL = 'http://localhost';
 const test = require('node:test');
 const assert = require('node:assert');
+const crypto = require('crypto');
+const cfg = require('../src/config');
 const D = require('../src/db');
 const { criarServidor } = require('../src/server');
 
@@ -57,11 +59,25 @@ test('fluxo completo: cadastro → WhatsApp → cartão → caixa → exclusão'
   assert.equal(busca.length, 1);
   const id = busca[0].id;
 
-  let r = await call('POST', '/api/caixa/compra', { clienteId: id, valor: '20' });
+  // check-in: código rotativo do cartão acha o cliente
+  const cod = (await call('GET', '/api/cartao/' + ok.token + '/codigo')).body;
+  assert.match(cod.codigo, /^\d{6}$/);
+  const ci = (await call('GET', '/api/caixa/busca?q=' + cod.codigo)).body;
+  assert.equal(ci.length, 1);
+  assert.equal(ci[0].checkin, true);
+  assert.equal(ci[0].id, id);
+  const errado = cod.codigo === '000000' ? '111111' : '000000';
+  assert.equal(!!(await call('GET', '/api/caixa/busca?q=' + errado)).body.find((x) => x.checkin), false);
+
+  // cupom obrigatório, sem repetição na mesma loja
+  let r = await call('POST', '/api/caixa/compra', { clienteId: id, valor: '40' });
   assert.equal(r.status, 422);
-  r = await call('POST', '/api/caixa/compra', { clienteId: id, valor: '40,00' });
+  assert.match(r.body.erro, /cupom/i);
+  r = await call('POST', '/api/caixa/compra', { clienteId: id, valor: '20', cupom: '68230' });
+  assert.equal(r.status, 422);
+  r = await call('POST', '/api/caixa/compra', { clienteId: id, valor: '40,00', cupom: '68230' });
   assert.equal(r.body.pago, 40);
-  r = await call('POST', '/api/caixa/compra', { clienteId: id, valor: '40' });
+  r = await call('POST', '/api/caixa/compra', { clienteId: id, valor: '40', cupom: '68231' });
   assert.equal(r.status, 422); // 1 por dia
   assert.match(r.body.erro, /hoje/);
 
@@ -91,4 +107,19 @@ test('código vencido ou reutilizado não ativa', async () => {
   await esperar(150);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM customers').get().n, 1);
   assert.equal(db.prepare('SELECT phone FROM customers').get().phone, '+5511911112222');
+});
+
+test('mesmo cupom não vale para dois clientes na mesma loja', async () => {
+  const mk = async (tel, nome) => {
+    const e = (await call('POST', '/api/participar', { nome, aceite: true })).body;
+    await webhook(tel, 'Código ' + e.codigo); await esperar(100);
+    return db.prepare('SELECT id FROM customers WHERE phone = ?').get('+' + tel).id;
+  };
+  await call('POST', '/api/login', { usuario: 'shopping_metro_santa_cruz', senha: 'boali' });
+  const a = await mk('5511955550001', 'Ana Um'), b = await mk('5511955550002', 'Bia Dois');
+  assert.equal((await call('POST', '/api/caixa/compra', { clienteId: a, valor: '30', cupom: '999' })).status, 200);
+  const dup = await call('POST', '/api/caixa/compra', { clienteId: b, valor: '30', cupom: '999' });
+  assert.equal(dup.status, 422);
+  assert.match(dup.body.erro, /já foi usado/);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM purchases WHERE customer_id = ?').get(b).n, 0);
 });

@@ -75,3 +75,4 @@ table{border-collapse:collapse;width:100%;font-size:.88rem}th,td{padding:6px 4px
 .tile{border-radius:14px;padding:12px;border:1px solid var(--line);background:var(--surface)}.tile b{display:block;font-size:1.4rem}.tile span{font-size:.78rem;color:var(--muted)}
 .tile.good b{color:var(--brand)}.tile.bad b{color:var(--bad)}
 svg.chart{width:100%;height:auto;display:block}svg.chart text{fill:#586a5f;font-size:10px}
+.codigo{font-size:2.4rem;font-weight:800;letter-spacing:.15em;text-align:center;font-variant-numeric:tabular-nums;color:var(--cs-ink)}

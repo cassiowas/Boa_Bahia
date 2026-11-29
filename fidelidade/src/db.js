@@ -50,6 +50,10 @@ function open(file) {
       expires_at TEXT NOT NULL
     );
   `);
+  // migração: nº do cupom do PDV por compra (conciliação e anti-duplicidade)
+  var cols = db.prepare('PRAGMA table_info(purchases)').all().map(function (c) { return c.name; });
+  if (cols.indexOf('cupom') < 0) db.exec('ALTER TABLE purchases ADD COLUMN cupom TEXT');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS purchases_cupom ON purchases(store_id, cupom) WHERE cupom IS NOT NULL');
   return db;
 }
 
@@ -105,12 +109,12 @@ function search(db, q) {
 }
 
 // Aplica o resultado de Fid.register() no banco, numa transação.
-function savePurchase(db, before, res, storeId, now) {
+function savePurchase(db, before, res, storeId, now, cupom) {
   var n = res.customer, last = n.history[n.history.length - 1];
   db.exec('BEGIN');
   try {
-    db.prepare('INSERT INTO purchases (customer_id, store_id, amount, reward_applied, discount, free_item_value, created_at) VALUES (?,?,?,?,?,?,?)')
-      .run(before.id, storeId, last.v, last.r, last.off, last.free, now.toISOString());
+    db.prepare('INSERT INTO purchases (customer_id, store_id, amount, reward_applied, discount, free_item_value, created_at, cupom) VALUES (?,?,?,?,?,?,?,?)')
+      .run(before.id, storeId, last.v, last.r, last.off, last.free, now.toISOString(), cupom || null);
     db.prepare('UPDATE customers SET cycle=?, pending_reward=?, pending_until=?, cycles_completed=? WHERE id=?')
       .run(n.cycle, n.pending, n.pendingUntil, n.cycles, before.id);
     db.exec('COMMIT');

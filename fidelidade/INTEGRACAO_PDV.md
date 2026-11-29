@@ -16,7 +16,7 @@ com apps de delivery (iFood etc.). O Degust é da Linx, então a confirmação �
 ## Opções, da mais simples à mais integrada
 **A. Sem integração (já pronto).** O caixa digita o valor em `/caixa`. Custo: dupla digitação e risco de o valor não bater com o cupom.
 
-**B. Conciliação por exportação.** Hoje a Boali já extrai cupons do Degust (`boali_cupons_AAAA-MM-DD.json`: loja, data, hora, canal, controle, total_pago, itens). Esse arquivo **não tem CPF nem telefone** (conferido nos arquivos de 28/11), então não dá para saber quem comprou. Serve para auditar: cruzar as compras registradas no caixa (loja, valor, horário) com os cupons do dia e apontar divergências. Dá para construir sem a Linx.
+**B. Conciliação por exportação.** Hoje a Boali já extrai cupons do Degust (`boali_cupons_AAAA-MM-DD.json`: loja, data, hora, canal, controle, total_pago, itens). Esse arquivo **não tem CPF nem telefone** (conferido nos arquivos de 28/11), então não dá para saber quem comprou. Serve para auditar: cruzar as compras registradas no caixa (loja, valor, horário) com os cupons do dia e apontar divergências. **Já implementado:** o caixa grava o número do cupom e `scripts/conciliar.js` cruza com o export (ver README). O check-in do cliente é pelo código rotativo do cartão.
 
 **C. Cliente identificado no PDV + exportação.** Se o Degust permitir informar o telefone/CPF na venda e exportar isso, um job diário importa os cupons e registra as compras sozinho (regras de `logic.js`, 1 por dia, mínimo R$ 25 e só canal Balcão). Depende da resposta 2 e 3.
 

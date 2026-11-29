@@ -133,6 +133,26 @@ async function tratarWebhook(db, body) {
   }
 }
 
+// ---------- check-in: código rotativo do cartão ----------
+// O cliente abre o cartão no celular e mostra o código de 6 dígitos (muda a cada 30 s). Só quem está com o
+// link do cartão na mão vê o código; saber o telefone de outra pessoa não basta.
+const JANELA_S = 30;
+function codigoCheckin(token, janela) {
+  var h = crypto.createHmac('sha256', cfg.secret).update('checkin:' + token + ':' + janela).digest();
+  return String(h.readUInt32BE(0) % 1000000).padStart(6, '0');
+}
+const janelaAtual = () => Math.floor(Date.now() / (JANELA_S * 1000));
+function clientePorCodigo(db, code) {
+  var j = janelaAtual();
+  var rows = db.prepare('SELECT * FROM customers WHERE opt_in = 1').all();
+  for (var r of rows) {
+    for (var k = 0; k <= 2; k++) { // aceita a janela atual e as duas anteriores (até ~90 s)
+      if (eq(codigoCheckin(r.token, j - k), code)) return D.toLogic(db, r);
+    }
+  }
+  return null;
+}
+
 // ---------- visões públicas ----------
 function cartaoView(c, token) {
   var now = new Date(), ap = Fid.activePending(c, now);
@@ -200,6 +220,14 @@ function criarServidor(db) {
       var c = D.getByToken(db, mc[1]);
       return c ? send(res, 200, cartaoView(c)) : send(res, 404, { erro: 'Cartão não encontrado.' });
     }
+    var mk = /^\/api\/cartao\/([0-9a-f]{32})\/codigo$/.exec(p);
+    if (m === 'GET' && mk) {
+      if (limited(req, 'codigo', 60, 600e3)) return send(res, 429, { erro: 'Muitas consultas.' });
+      var ck = D.getByToken(db, mk[1]);
+      if (!ck) return send(res, 404, { erro: 'Cartão não encontrado.' });
+      var jj = janelaAtual();
+      return send(res, 200, { codigo: codigoCheckin(mk[1], jj), expiraEm: (jj + 1) * JANELA_S - Math.floor(Date.now() / 1000) });
+    }
     if (m === 'DELETE' && mc) { // o cliente pede exclusão pelo próprio cartão
       var c2 = D.getByToken(db, mc[1]);
       if (!c2) return send(res, 404, { erro: 'Cartão não encontrado.' });
@@ -253,7 +281,13 @@ function criarServidor(db) {
     }
 
     if (m === 'GET' && p === '/api/caixa/busca') {
-      return send(res, 200, D.search(db, url.searchParams.get('q')).map(clienteCaixa));
+      var qq = String(url.searchParams.get('q') || '').trim();
+      if (/^\d{6}$/.test(qq)) { // check-in pelo código do cartão
+        if (limited(req, 'checkin', 40, 600e3)) return send(res, 429, { erro: 'Muitas tentativas. Aguarde.' });
+        var ci = clientePorCodigo(db, qq);
+        if (ci) return send(res, 200, [Object.assign(clienteCaixa(ci), { checkin: true })]);
+      }
+      return send(res, 200, D.search(db, qq).map(clienteCaixa));
     }
     if (m === 'POST' && p === '/api/caixa/cadastro') { // piloto manual: equipe vê a mensagem no app e informa código + telefone
       var cb = (await readJson(req)).json || {};
@@ -269,10 +303,17 @@ function criarServidor(db) {
       var cl = D.getById(db, String(pb.clienteId || ''));
       if (!cl) return send(res, 404, { erro: 'Cliente não encontrado.' });
       var valor = typeof pb.valor === 'number' ? pb.valor : Number(String(pb.valor).replace(',', '.'));
+      var cupom = String(pb.cupom || '').trim();
+      if (cfg.exigeCupom && !cupom) return send(res, 422, { erro: 'Informe o número do cupom do PDV.' });
+      if (cupom && !/^[A-Za-z0-9-]{1,20}$/.test(cupom)) return send(res, 422, { erro: 'Número do cupom inválido (use só letras, números e hífen).' });
       var now = new Date();
       var r = Fid.register(cl, valor, now, pb.aplicar !== false, Fid.CFG);
       if (!r.ok) return send(res, 422, { erro: r.error });
-      D.savePurchase(db, cl, r, s.loja, now);
+      try { D.savePurchase(db, cl, r, s.loja, now, cupom); }
+      catch (e) {
+        if (/UNIQUE/i.test(String(e.message))) return send(res, 422, { erro: 'Este cupom já foi usado no programa (cupom ' + cupom + ').' });
+        throw e;
+      }
       return send(res, 200, {
         pago: r.paid, valor: r.value, aplicado: r.applied, liberado: r.unlocked ? { codigo: r.unlocked, nome: Fid.REWARD_NAMES[r.unlocked] } : null,
         cicloCompleto: r.completed, cliente: clienteCaixa(D.getById(db, cl.id))

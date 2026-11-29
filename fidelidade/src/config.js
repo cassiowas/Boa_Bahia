@@ -32,5 +32,7 @@ module.exports = {
   waPhoneId: process.env.WHATSAPP_PHONE_ID || '',
   waVerifyToken: process.env.WHATSAPP_VERIFY_TOKEN || '',
   waAppSecret: process.env.WHATSAPP_APP_SECRET || '',
-  enrollTtlMin: 30
+  enrollTtlMin: 30,
+  // Nº do cupom do PDV obrigatório no caixa (conciliação com a exportação do Degust). Use 0 para relaxar.
+  exigeCupom: process.env.FIDELIDADE_EXIGE_CUPOM !== '0'
 };

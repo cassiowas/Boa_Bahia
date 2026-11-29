@@ -22,6 +22,13 @@ function render(c) {
     el('span', { text: 'Na próxima compra, é só passar o telefone no caixa. Vale até ' + dataBR(c.premio.ate) + '.' })
   ]));
   else if (c.premioVencido) kids.push(el('div', { class: 'note', text: 'Seu prêmio (' + c.premioVencido + ') venceu. O próximo vem no quadro seguinte com presente.' }));
+  if (c.participando) {
+    kids.push(el('div', { class: 'note' }, [
+      el('div', { text: 'No caixa, mostre este código:' }),
+      el('div', { id: 'codigo', class: 'codigo', 'aria-live': 'off', text: '······' }),
+      el('div', { id: 'validade', class: 'foot', text: '' })
+    ]));
+  }
   kids.push(el('div', { class: 'head' }, [el('b', { text: 'Seu cartão' }), el('span', { class: 'count', text: c.quadros + ' de 10' })]));
   kids.push(boxes(c));
   kids.push(el('ul', { class: 'legend' }, [
@@ -38,6 +45,18 @@ async function apagar() {
   try { await api('/api/cartao/' + token, { method: 'DELETE' }); app.replaceChildren(el('h1', { text: 'Dados apagados' }), el('p', { class: 'lead', text: 'Seu cartão e seus dados foram excluídos.' })); }
   catch (e) { alert(e.message); }
 }
-api('/api/cartao/' + token).then(render).catch(function () {
+var tCodigo;
+async function atualizaCodigo() {
+  clearTimeout(tCodigo);
+  var elc = document.getElementById('codigo');
+  if (!elc) return;
+  try {
+    var r = await api('/api/cartao/' + token + '/codigo');
+    elc.textContent = r.codigo.slice(0, 3) + ' ' + r.codigo.slice(3);
+    document.getElementById('validade').textContent = 'Muda a cada 30 segundos.';
+    tCodigo = setTimeout(atualizaCodigo, Math.max(2, r.expiraEm) * 1000);
+  } catch (e) { tCodigo = setTimeout(atualizaCodigo, 5000); }
+}
+api('/api/cartao/' + token).then(function (c) { render(c); atualizaCodigo(); }).catch(function () {
   app.replaceChildren(el('h1', { text: 'Cartão não encontrado' }), el('p', { class: 'lead', text: 'Confira o link que a Boali enviou no WhatsApp ou peça um novo no balcão.' }));
 });

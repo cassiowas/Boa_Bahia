@@ -21,6 +21,11 @@ npm start       # http://localhost:3000
 | `/simulador` | admin | quanto o programa precisa render: ponto de empate de frequência, resultado mensal, custo dos prêmios (usa `Fid.simulate`) |
 | `/privacidade` | cliente | rascunho da política (revisão jurídica pendente) |
 
+## Check-in e validação da compra (sem integração com o PDV)
+1. **Check-in:** o cartão do cliente mostra um código de 6 dígitos que muda a cada 30 s (HMAC do token). O caixa digita o código na busca e o cliente aparece com "check-in confirmado". Sem o código, o caixa vê um aviso de que o cliente não foi confirmado (a busca por telefone continua funcionando).
+2. **Nº do cupom:** o caixa informa o número do cupom do PDV ao registrar. Fica salvo na compra e o mesmo cupom não vale duas vezes na mesma loja. `FIDELIDADE_EXIGE_CUPOM=0` torna o campo opcional.
+3. **Conciliação diária:** `node --no-warnings scripts/conciliar.js ~/Downloads/boali_cupons_AAAA-MM-DD.json [--campo controle]` cruza as compras do caixa com os cupons exportados e lista: cupom inexistente, valor diferente, canal fora do Balcão, cupom não finalizado, data diferente. Falta confirmar qual campo do export é o número que aparece no cupom impresso (`controle`, `controle_pdv` ou `sls_controle`); use `--campo`.
+
 ## Configuração (variáveis de ambiente)
 | Variável | Para quê |
 |---|---|
@@ -28,6 +33,7 @@ npm start       # http://localhost:3000
 | `FIDELIDADE_LOJAS` | `id:Nome:senha;id2:Nome2:senha2` (usuários do caixa) |
 | `FIDELIDADE_ADMIN_SENHA` | senha do painel |
 | `FIDELIDADE_BASE_URL` | URL pública, usada nos links `/c/{token}` |
+| `FIDELIDADE_EXIGE_CUPOM` | `0` deixa o número do cupom opcional no caixa |
 | `FIDELIDADE_DB` | caminho do SQLite (padrão `data/fidelidade.db`) |
 | `WHATSAPP_NUMERO` | número da loja para o link `wa.me` |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` | Cloud API (resposta automática). Sem eles, a resposta só vai para o log (piloto manual) |
