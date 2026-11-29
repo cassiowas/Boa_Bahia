@@ -121,3 +121,13 @@ suggestion.
   `outputs/montar_base_demanda/<loja>/base_demanda.csv`, columns: `data,
   loja, temp_min_c, temp_max_c, temp_media_c, feriado, feriado_nome,
   feriado_tipo, evento, evento_nome, evento_tipo, evento_local`.
+
+## Fidelidade Boali (`fidelidade/`)
+
+Aplicação separada da previsão de demanda: programa de fidelidade do balcão Boali
+(cartão de 10 quadros, cadastro via WhatsApp, caixa e painel). Node 22.5+, sem
+dependências (`node:sqlite`). Especificação em `fidelidade/BRIEF.md`, uso e
+variáveis de ambiente em `fidelidade/README.md`. Rodar testes:
+`cd fidelidade && npm test`. As regras ficam só em `fidelidade/src/logic.js`
+(parâmetros em `CFG`); não duplicar regras no front. A convenção `outputs/` acima
+não se aplica a esta app (os dados ficam no SQLite em `fidelidade/data/`, ignorado pelo git).
