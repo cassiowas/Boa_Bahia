@@ -61,3 +61,9 @@ test('register é puro: não altera o cliente original', () => {
   compra(c, 30, 0);
   assert.equal(JSON.stringify(c), antes);
 });
+
+test('simulador: premissas padrão dão ponto de empate perto de 19% (BRIEF §9)', () => {
+  const s = Fid.simulate({ members: 600, visits: 2, lift: 0.2, ticket: 40, cmv: 0.3, varPct: 0.2, redeem: 0.8, tool: 200, suco: 12, face3: 45, s2: 0.3, s3: 0.5 });
+  assert.ok(s.breakEven > 0.18 && s.breakEven < 0.20, String(s.breakEven));
+  assert.ok(Math.abs(s.net(s.breakEven)) < 0.01);
+});

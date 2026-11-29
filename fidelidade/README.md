@@ -18,6 +18,7 @@ npm start       # http://localhost:3000
 | `/c/{token}` | cliente | cartão de 10 quadros, prêmio habilitado e validade, "Apagar meus dados" |
 | `/caixa` | loja | busca por telefone/nome, valor, aplicar prêmio, registrar; ativação manual por código (piloto) |
 | `/painel` | admin | clientes por etapa, compras em 30 dias, prêmios, lista de reativação com mensagem pronta |
+| `/simulador` | admin | quanto o programa precisa render: ponto de empate de frequência, resultado mensal, custo dos prêmios (usa `Fid.simulate`) |
 | `/privacidade` | cliente | rascunho da política (revisão jurídica pendente) |
 
 ## Configuração (variáveis de ambiente)
@@ -35,4 +36,4 @@ npm start       # http://localhost:3000
 Em desenvolvimento há padrões (`boali` para as lojas, `admin` para o painel). Em `NODE_ENV=production` eles não existem.
 
 ## Pendências (do brief)
-Dono dos dados com a franqueadora, regra do R$ 45 (mínimo de compra), número de WhatsApp Business, integração com o PDV Degust One e templates aprovados de oferta/reativação. O Simulador do protótipo não foi portado.
+Dono dos dados com a franqueadora, regra do R$ 45 (mínimo de compra), número de WhatsApp Business, integração com o PDV Degust One e templates aprovados de oferta/reativação.

@@ -1,6 +1,7 @@
 'use strict';
 iniciarEquipe('Painel · Fidelidade Boali', 'admin', async function (sessao, root) {
   var d = await api('/api/painel');
+  root.append(el('a', { class: 'btn', href: '/simulador', text: 'Abrir simulador' }));
   function kpi(v, t) { return el('div', { class: 'kpi' }, [el('b', { text: String(v) }), el('span', { text: t })]); }
   root.append(el('div', { class: 'kpis' }, [kpi(d.clientes, 'clientes'), kpi(d.compras30, 'compras em 30 dias'), kpi(d.resgatados, 'prêmios concedidos'), kpi(d.vencidos, 'prêmios vencidos')]));
   var max = Math.max(1, d.etapas.s0, d.etapas.s3, d.etapas.s7, d.etapas.s10);

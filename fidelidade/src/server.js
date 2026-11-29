@@ -305,12 +305,13 @@ function criarServidor(db) {
       if (url.pathname.startsWith('/api/') || url.pathname === '/webhook/whatsapp') return await api(req, res, url);
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Método não permitido');
       var file = {
-        '/': 'participar.html', '/participar': 'participar.html', '/caixa': 'caixa.html', '/painel': 'painel.html', '/privacidade': 'privacidade.html'
+        '/': 'participar.html', '/participar': 'participar.html', '/caixa': 'caixa.html', '/painel': 'painel.html', '/privacidade': 'privacidade.html', '/simulador': 'simulador.html'
       }[url.pathname] || (/^\/c\/[0-9a-f]{32}$/.test(url.pathname) ? 'cartao.html' : null);
       if (!file && /^\/[\w.-]+\.(css|js|svg)$/.test(url.pathname)) file = url.pathname.slice(1);
       if (!file) return send(res, 404, 'Página não encontrada');
       var types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
-      var body = fs.readFileSync(path.join(PUBLIC, file));
+      // /logic.js é a mesma fonte das regras do servidor (sem duplicar no front)
+      var body = fs.readFileSync(file === 'logic.js' ? path.join(__dirname, 'logic.js') : path.join(PUBLIC, file));
       res.writeHead(200, {
         'Content-Type': types[path.extname(file)], 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
         'Cache-Control': file.endsWith('.html') ? 'no-store' : 'public, max-age=300',
