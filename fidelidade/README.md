@@ -37,3 +37,12 @@ Em desenvolvimento há padrões (`boali` para as lojas, `admin` para o painel). 
 
 ## Pendências (do brief)
 Dono dos dados com a franqueadora, regra do R$ 45 (mínimo de compra), número de WhatsApp Business, integração com o PDV Degust One e templates aprovados de oferta/reativação.
+
+## Teste local rápido
+1. `cd fidelidade && npm start` e abrir http://localhost:3000/participar (no celular, use o IP do computador e `FIDELIDADE_BASE_URL=http://IP:3000`).
+2. Preencher o nome e tocar em "Entrar pelo WhatsApp". Sem WhatsApp real, simule a mensagem recebida:
+   `curl -X POST localhost:3000/webhook/whatsapp -H 'Content-Type: application/json' -d '{"entry":[{"changes":[{"value":{"messages":[{"from":"5511999990000","id":"x","text":{"body":"Código ABC123"}}]}}]}]}'` (troque pelo código mostrado na tela). A tela vira o cartão sozinha.
+3. `/caixa` (usuário `butanta_shopping`, senha `boali`): buscar `9990000`, registrar compras de R$ 30 em dias diferentes. Para simular dias, apague o arquivo `data/fidelidade.db` ou use outro cliente (a regra de 1 compra por dia vale).
+4. `/painel` e `/simulador` (usuário `admin`, senha `admin`).
+
+Integração com o PDV: ver [`INTEGRACAO_PDV.md`](INTEGRACAO_PDV.md).
